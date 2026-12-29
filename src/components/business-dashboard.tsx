@@ -98,7 +98,7 @@ export default function BusinessDashboard() {
   const [orderPayment, setOrderPayment] = useState<PaymentState>("No");
   const [partialDebt, setPartialDebt] = useState("");
 
-  const isAdmin = session?.user.app_metadata.role === "admin";
+  const isAdmin = session?.user.app_metadata.rol === "administrador";
 
   const refreshAdminData = useCallback(async () => {
     if (!supabase) return;
@@ -172,7 +172,7 @@ export default function BusinessDashboard() {
       if (!active) return;
       if (error) {
         setLoginError(error.message);
-      } else if (data.session?.user.app_metadata.role === "admin") {
+      } else if (data.session?.user.app_metadata.rol === "administrador") {
         setLoadingAdmin(true);
         setSession(data.session);
         void refreshAdminData();
@@ -183,7 +183,7 @@ export default function BusinessDashboard() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (nextSession?.user.app_metadata.role === "admin") {
+      if (nextSession?.user.app_metadata.rol === "administrador") {
         setSession(nextSession);
       } else {
         setSession(null);
@@ -214,7 +214,7 @@ export default function BusinessDashboard() {
 
     if (error) {
       setLoginError("No se pudo iniciar sesión. Revisa el correo y la contraseña.");
-    } else if (data.user.app_metadata.role !== "admin") {
+    } else if (data.user.app_metadata.rol !== "administrador") {
       await supabase.auth.signOut();
       setLoginError("Esta cuenta no tiene permisos de administrador.");
     } else {
