@@ -16,7 +16,7 @@ type Product = {
   precio: number;
 };
 
-type PublicProduct = Pick<Product, "id" | "nombre_producto" | "stock">;
+type AnonProduct = Pick<Product, "id" | "nombre_producto" | "stock">;
 
 type Material = {
   id: number;
