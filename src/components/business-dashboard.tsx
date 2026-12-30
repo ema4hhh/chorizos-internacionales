@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
+import Login from "./login";
 
 type Tab = "resumen" | "materia" | "clientes" | "pedidos" | "compras";
 type PaymentState = "No" | "Parcialmente" | "Sí";
@@ -88,7 +89,6 @@ export default function BusinessDashboard() {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [activeTab, setActiveTab] = useState<Tab>("resumen");
   const [loginOpen, setLoginOpen] = useState(false);
-  const [loginError, setLoginError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState<"error" | "success">("success");
   const [saving, setSaving] = useState(false);
@@ -171,7 +171,7 @@ export default function BusinessDashboard() {
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) {
-        setLoginError(error.message);
+        showFeedback(error.message, "error");
       } else if (data.session?.user.app_metadata.rol === "administrador") {
         setLoadingAdmin(true);
         setSession(data.session);
@@ -199,34 +199,6 @@ export default function BusinessDashboard() {
   function showFeedback(message: string, type: "error" | "success") {
     setFeedback(message);
     setFeedbackType(type);
-  }
-
-  async function handleLogin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase) return;
-    setSaving(true);
-    setLoginError("");
-
-    const formData = new FormData(event.currentTarget);
-    const email = String(formData.get("email") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (error) {
-      setLoginError("No se pudo iniciar sesión. Revisa el correo y la contraseña.");
-    } else if (data.user.app_metadata.rol !== "administrador") {
-      await supabase.auth.signOut();
-      setLoginError("Esta cuenta no tiene permisos de administrador.");
-    } else {
-      setLoadingAdmin(true);
-      setSession(data.session);
-      setLoginOpen(false);
-      setActiveTab("resumen");
-      setFeedback("");
-      void refreshAdminData();
-    }
-
-    setSaving(false);
   }
 
   async function handleLogout() {
@@ -398,7 +370,6 @@ export default function BusinessDashboard() {
             <button
               className="button button-secondary"
               onClick={() => {
-                setLoginError("");
                 setLoginOpen((open) => !open);
               }}
               type="button"
@@ -554,28 +525,16 @@ export default function BusinessDashboard() {
           </p>
 
           {loginOpen && (
-            <div className="login-panel" role="dialog" aria-modal="true" aria-labelledby="login-title">
-              <h2 id="login-title">Acceso administrador</h2>
-              <p>Ingresa con la cuenta autorizada de Supabase Auth.</p>
-              <form className="form-body" onSubmit={handleLogin}>
-                <label className="form-field">
-                  Correo electrónico
-                  <input autoComplete="username" name="email" required type="email" />
-                </label>
-                <label className="form-field">
-                  Contraseña
-                  <input autoComplete="current-password" name="password" required type="password" />
-                </label>
-                {loginError && <p className="feedback feedback-error">{loginError}</p>}
-                <button
-                  className="button button-primary"
-                  disabled={saving || !supabase}
-                  type="submit"
-                >
-                  {saving ? "Ingresando..." : "Iniciar sesión"}
-                </button>
-              </form>
-            </div>
+            <Login
+              onLoginSuccess={(session) => {
+                setLoadingAdmin(true);
+                setSession(session);
+                setLoginOpen(false);
+                setActiveTab("resumen");
+                setFeedback("");
+                void refreshAdminData();
+              }}
+            />
           )}
         </main>
       )}
