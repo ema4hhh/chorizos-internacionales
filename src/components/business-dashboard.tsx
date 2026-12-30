@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
 import Login from "./login";
+import Header from "./header";
 
 type Tab = "resumen" | "materia" | "clientes" | "pedidos" | "compras";
 type PaymentState = "No" | "Parcialmente" | "Sí";
@@ -350,35 +351,12 @@ export default function BusinessDashboard() {
 
   return (
     <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">✦</div>
-          <div>
-            <p className="brand-title">Chorizos Internacionales</p>
-            <p className="brand-caption">Tradición hecha con cuidado</p>
-          </div>
-        </div>
-        <div className="top-actions">
-          {isAdmin ? (
-            <>
-              <span className="muted">{session?.user.email}</span>
-              <button className="button button-secondary" onClick={handleLogout} type="button">
-                Cerrar sesión
-              </button>
-            </>
-          ) : (
-            <button
-              className="button button-secondary"
-              onClick={() => {
-                setLoginOpen((open) => !open);
-              }}
-              type="button"
-            >
-              Ingresar como administrador
-            </button>
-          )}
-        </div>
-      </header>
+      <Header
+        isAdmin={isAdmin}
+        userEmail={session?.user.email}
+        onLogout={handleLogout}
+        onToggleLogin={() => setLoginOpen((open) => !open)}
+      />
 
       {isAdmin ? (
         <div className="admin-layout">
