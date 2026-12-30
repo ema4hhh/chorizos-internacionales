@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import Login from "./login";
 import Header from "./header";
 import AnonHome from "./anon-home";
 
@@ -83,7 +82,7 @@ export default function BusinessDashboard() {
   const [configReady, setConfigReady] = useState(!supabase);
   const [loadingProducts, setLoadingProducts] = useState(Boolean(supabase));
   const [loadingAdmin, setLoadingAdmin] = useState(false);
-  const [publicProducts, setPublicProducts] = useState<PublicProduct[]>([]);
+  const [anonProducts, setAnonProducts] = useState<AnonProduct[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -151,7 +150,7 @@ export default function BusinessDashboard() {
     if (!supabase) return;
 
     let active = true;
-    const loadPublicProducts = async () => {
+    const loadAnonProducts = async () => {
       const { data, error } = await supabase
         .from("productos")
         .select("id,nombre_producto,stock")
@@ -163,13 +162,13 @@ export default function BusinessDashboard() {
         setFeedback(error.message);
         setFeedbackType("error");
       } else {
-        setPublicProducts(data ?? []);
+        setAnonProducts(data ?? []);
       }
 
       setLoadingProducts(false);
     };
 
-    void loadPublicProducts();
+    void loadAnonProducts();
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) {
@@ -205,6 +204,7 @@ export default function BusinessDashboard() {
 
   async function handleLogout() {
     if (!supabase) return;
+    setFeedback("")
     const { error } = await supabase.auth.signOut();
     if (error) {
       showFeedback(error.message, "error");
@@ -443,13 +443,12 @@ export default function BusinessDashboard() {
       ) : (
         <AnonHome
           loadingProducts={loadingProducts}
-          publicProducts={publicProducts}
+          anonProducts={anonProducts}
           configReady={configReady}
           supabase={supabase}
           feedback={feedback}
           feedbackType={feedbackType}
           loginOpen={loginOpen}
-          onToggleLogin={() => setLoginOpen((open) => !open)}
           onLoginSuccess={(session) => {
             setLoadingAdmin(true);
             setSession(session);

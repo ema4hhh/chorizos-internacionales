@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Login from "./login";
 
-type PublicProduct = {
+type AnonProduct = {
   id: number;
   nombre_producto: string;
   stock: number;
@@ -10,35 +10,33 @@ type PublicProduct = {
 
 type AnonHomeProps = {
   loadingProducts: boolean;
-  publicProducts: PublicProduct[];
+  anonProducts: AnonProduct[];
   configReady: boolean;
   supabase: unknown;
   feedback: string;
   feedbackType: "error" | "success";
   loginOpen: boolean;
-  onToggleLogin: () => void;
   onLoginSuccess: (session: Session) => void;
 };
 
 export default function AnonHome({
   loadingProducts,
-  publicProducts,
+  anonProducts,
   configReady,
   supabase,
   feedback,
   feedbackType,
   loginOpen,
-  onToggleLogin,
   onLoginSuccess,
 }: AnonHomeProps) {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const filteredProducts = publicProducts.filter((product) =>
+  const filteredProducts = anonProducts.filter((product) =>
     product.nombre_producto.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <main className="public-layout">
+    <main className="anon-layout">
       <section className="hero">
         <div>
           <p className="eyebrow">Hechos para compartir</p>
@@ -96,7 +94,7 @@ export default function AnonHome({
       {feedback && (
         <p className={`feedback feedback-${feedbackType}`} role="status">{feedback}</p>
       )}
-      <p className="public-footer">
+      <p className="anon-footer">
         La información de inventario se actualiza al consultar la base de datos.
       </p>
 
