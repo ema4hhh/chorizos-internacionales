@@ -1,4 +1,4 @@
-import BusinessDashboard from "@/components/business-dashboard";
+import BusinessDashboard from "@/_components/business-dashboard";
 
 export default function Home() {
   return <BusinessDashboard />;
