@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase";
-import Login from "./login";
 import Header from "./header";
+import AnonHome from "./anon-home";
 
 type Tab = "resumen" | "materia" | "clientes" | "pedidos" | "compras";
 type PaymentState = "No" | "Parcialmente" | "Sí";
@@ -82,7 +82,7 @@ export default function BusinessDashboard() {
   const [configReady, setConfigReady] = useState(!supabase);
   const [loadingProducts, setLoadingProducts] = useState(Boolean(supabase));
   const [loadingAdmin, setLoadingAdmin] = useState(false);
-  const [publicProducts, setPublicProducts] = useState<PublicProduct[]>([]);
+  const [anonProducts, setAnonProducts] = useState<AnonProduct[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -150,7 +150,7 @@ export default function BusinessDashboard() {
     if (!supabase) return;
 
     let active = true;
-    const loadPublicProducts = async () => {
+    const loadAnonProducts = async () => {
       const { data, error } = await supabase
         .from("productos")
         .select("id,nombre_producto,stock")
@@ -162,13 +162,13 @@ export default function BusinessDashboard() {
         setFeedback(error.message);
         setFeedbackType("error");
       } else {
-        setPublicProducts(data ?? []);
+        setAnonProducts(data ?? []);
       }
 
       setLoadingProducts(false);
     };
 
-    void loadPublicProducts();
+    void loadAnonProducts();
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) {
@@ -204,6 +204,7 @@ export default function BusinessDashboard() {
 
   async function handleLogout() {
     if (!supabase) return;
+    setFeedback("")
     const { error } = await supabase.auth.signOut();
     if (error) {
       showFeedback(error.message, "error");
@@ -440,81 +441,23 @@ export default function BusinessDashboard() {
           </main>
         </div>
       ) : (
-        <main className="public-layout">
-          <section className="hero">
-            <div>
-              <p className="eyebrow">Hechos para compartir</p>
-              <h1>El sabor de lo bien hecho.</h1>
-              <p className="hero-copy">
-                Elaboramos chorizos con dedicación, buenos ingredientes y una receta que reúne
-                a todos alrededor de la mesa.
-              </p>
-            </div>
-            <p className="hero-note">
-              Consulta la disponibilidad de nuestros productos. Para pedidos, comunícate con
-              nuestro equipo.
-            </p>
-          </section>
-
-          <section className="card stock-panel" aria-labelledby="stock-heading">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">Disponibilidad</p>
-                <h2 id="stock-heading">Stock de productos</h2>
-              </div>
-              <span className="unit">Paquetes disponibles</span>
-            </div>
-            {loadingProducts ? (
-              <div className="loading-state">Consultando disponibilidad...</div>
-            ) : publicProducts.length > 0 ? (
-              <div className="stock-list">
-                {publicProducts.map((product) => (
-                  <div className="stock-row" key={product.id}>
-                    <span className="stock-name">
-                      <span className="sausage-dot" aria-hidden="true" />
-                      {product.nombre_producto}
-                    </span>
-                    <span className="stock-number">
-                      {product.stock} <span className="unit">paquetes</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="empty-state">
-                {configReady
-                  ? "No hay productos disponibles para mostrar."
-                  : "Conecta Supabase para consultar el inventario."}
-              </div>
-            )}
-          </section>
-
-          {!supabase && (
-            <p className="config-warning">
-              Falta configurar Supabase. Copia <code>.env.example</code> a <code>.env.local</code>
-              y completa los valores de conexión.
-            </p>
-          )}
-          {feedback && (
-            <p className={`feedback feedback-${feedbackType}`} role="status">{feedback}</p>
-          )}
-          <p className="public-footer">
-            La información de inventario se actualiza al consultar la base de datos.
-          </p>
-
-          {loginOpen && (
-            <Login
-              onLoginSuccess={(session) => {
-                setLoadingAdmin(true);
-                setSession(session);
-                setLoginOpen(false);
-                setActiveTab("resumen");
-                setFeedback("");
-                void refreshAdminData();
-              }}
-            />
-          )}
-        </main>
+        <AnonHome
+          loadingProducts={loadingProducts}
+          anonProducts={anonProducts}
+          configReady={configReady}
+          supabase={supabase}
+          feedback={feedback}
+          feedbackType={feedbackType}
+          loginOpen={loginOpen}
+          onLoginSuccess={(session) => {
+            setLoadingAdmin(true);
+            setSession(session);
+            setLoginOpen(false);
+            setActiveTab("resumen");
+            setFeedback("");
+            void refreshAdminData();
+          }}
+        />
       )}
     </div>
   );
