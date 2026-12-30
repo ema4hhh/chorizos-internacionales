@@ -1,6 +1,6 @@
 import { type FormEvent, useState, useMemo } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "../_lib/supabase";
 
 type LoginProps = {
   onLoginSuccess: (session: Session) => void;
