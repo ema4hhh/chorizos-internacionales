@@ -65,7 +65,55 @@ export default function OrdersView({
     }
 
     setSaving(true);
-    const { error } = await supabase.rpc("registrar_pedido", {
+
+    const fecha = new Date()
+    const año = fecha.getFullYear()
+    const mes = fecha.getMonth() + 1
+    const dia = fecha.getDay()
+    const formatDate = año + "-" + mes + "-" + dia
+
+    let error: unknown;
+    const result = await Promise.all(
+      lines.map(async (line) => {
+        let pedidoRes;
+        try {
+          const { data, error } = await supabase
+            .from('pedidos')
+            .insert(
+              {
+                cliente_id: customerId,
+                valor: total,
+                fecha: formatDate,
+                pago: payment,
+                deuda: debt
+              },
+            )
+            .select()
+          pedidoRes = data
+        } catch (err) {
+          error = err
+        }
+        if (pedidoRes) {
+          try {
+            const { data, error } = await supabase
+              .from('producto_pedidos')
+              .insert(
+                {
+                  pedido_id: pedidoRes[0].id,
+                  producto_id: line.producto_id,
+                  cantidad: line.cantidad,
+                  precio_unitario: products.find((item) => item.id === Number(line.producto_id))?.precio ?? 0
+                },
+              )
+          } catch (err) {
+            error = err
+          }
+        }
+
+      })
+    )
+
+    /* const { error } = await supabase.from('pedidos').insert([{
       p_cliente_id: customerId,
       p_items: validLines.map((line) => ({
         producto_id: Number(line.producto_id),
@@ -73,10 +121,10 @@ export default function OrdersView({
       })),
       p_pago: payment,
       p_deuda: debt,
-    });
+    }]); */
 
     if (error) {
-      showFeedback(error.message, "error");
+      showFeedback("Hubo un error", "error");
     } else {
       setLines([{ producto_id: "", cantidad: 1 }]);
       setPayment("No");
