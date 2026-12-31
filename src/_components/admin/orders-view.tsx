@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { ChangeEvent, useState, type FormEvent } from "react";
 import type { Customer, Order, Product, OrderLine, PaymentState } from "./types";
 import { currency, formatDate } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -29,6 +29,74 @@ export default function OrdersView({
     const product = products.find((item) => item.id === Number(line.producto_id));
     return sum + (product?.precio ?? 0) * (Number(line.cantidad) || 0);
   }, 0);
+
+  async function checkOrder(event: ChangeEvent<HTMLInputElement, HTMLInputElement>, orderId: number) {
+    if (!supabase) return;
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from("pedidos")
+      .update({ "entregado":  event.target.checked})
+      .eq("id", orderId)
+
+    if (error) {
+      showFeedback(error.message, "error")
+    } else {
+      showFeedback("Pedido actualizado", "success");
+      await refreshAdminData();
+    }
+
+    setSaving(false)
+  }
+
+  async function deleteOrder(orderId: number) {
+    if (!supabase) return;
+
+    setSaving(true);
+
+    const { error } = await supabase
+      .from("pedidos")
+      .delete()
+      .eq("id", orderId)
+
+    if (error) {
+      showFeedback(error.message, "error")
+    } else {
+      showFeedback("Pedido actualizado", "success");
+      await refreshAdminData();
+    }
+
+    setSaving(false)
+  }
+
+  async function setOrderPayment(event: PaymentState, order: Order) {
+
+    if (!supabase) return;
+
+    setSaving(true);
+
+    const orderId = order.id
+
+    const inputElement = document.getElementById(String(orderId)) as HTMLInputElement
+
+    const deuda = event === "Sí" ? 0 : event === "No" ? order.valor : Number(inputElement.value) ?? order.valor
+
+    const { data, error } = await supabase
+      .from("pedidos")
+      .update({ "pago": event, "deuda":  deuda})
+      .eq("id", orderId)
+      .select()
+
+    if (error) {
+      showFeedback(error.message, "error")
+    } else {
+      showFeedback("Pedido actualizado", "success");
+      await refreshAdminData();
+    }
+
+    setSaving(false)
+  }
 
   async function handleOrderSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,7 +141,7 @@ export default function OrdersView({
     const formatDate = año + "-" + mes + "-" + dia
 
     let error: unknown;
-    const result = await Promise.all(
+    await Promise.all(
       lines.map(async (line) => {
         let pedidoRes;
         try {
@@ -105,6 +173,22 @@ export default function OrdersView({
                   precio_unitario: products.find((item) => item.id === Number(line.producto_id))?.precio ?? 0
                 },
               )
+          } catch (err) {
+            error = err
+          }
+          try {
+            const productoStock = products.find((producto) => producto.id === Number(line.producto_id))?.stock
+
+            if (productoStock) {
+              const { data, error } = await supabase
+                .from('productos')
+                .update(
+                  {
+                    "stock": productoStock - line.cantidad
+                  },
+                )
+                .eq("id", line.producto_id)
+            }
           } catch (err) {
             error = err
           }
@@ -258,7 +342,7 @@ export default function OrdersView({
         ) : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Fecha</th><th>Cliente</th><th>Total</th><th>Pago</th><th>Deuda</th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Cliente</th><th>Total</th><th>Pago</th><th>Deuda</th><th>Entregado</th><th>Cancelar</th></tr></thead>
               <tbody>
                 {orders.map((order) => (
                   <tr key={order.id}>
@@ -266,11 +350,44 @@ export default function OrdersView({
                     <td>{customers.find((customer) => customer.id === order.cliente_id)?.nombre ?? `#${order.cliente_id}`}</td>
                     <td>{currency.format(order.valor)}</td>
                     <td>
-                      <span className={`status${order.pago === "Sí" ? " status-paid" : order.pago === "Parcialmente" ? " status-partial" : ""}`}>
-                        {order.pago}
-                      </span>
+                      <select
+                        value={order.pago}
+                        className={`status${order.pago === "Sí" ? " status-paid" : order.pago === "Parcialmente" ? " status-partial" : ""}`}
+                        onChange={(event) => setOrderPayment(event.target.value as PaymentState, order)}
+                        name="payment_status"
+                      >
+                        <option value="No">No</option>
+                        <option value="Parcialmente">Parcialmente</option>
+                        <option value="Si">Sí</option>
+                      </select>
                     </td>
-                    <td>{currency.format(order.deuda)}</td>
+                    <td>
+                      <input
+                        className="form-field"
+                        id={String(order.id)}
+                        max={Math.max(order.deuda - 1, 0)}
+                        min="1"
+                        placeholder={payment === "No" ? currency.format(order.deuda) : "0"}
+                        step="1"
+                        type="number"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        onChange={(event) => checkOrder(event, order.id)}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        aria-label="Quitar pedido"
+                        className="remove-button"
+                        onClick={() => deleteOrder(order.id)}
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
