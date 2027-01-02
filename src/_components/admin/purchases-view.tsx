@@ -102,7 +102,7 @@ export default function PurchasesView({
     <div className="two-column">
       <section className="card form-card">
         <div className="section-heading"><h2>Registrar compra</h2></div>
-        <form className="form-body" onSubmit={handlePurchaseSubmit}>
+        <form className="form-body" onSubmit={handlePurchaseSubmit} autoComplete="off" >
           <div className="form-row">
             <label className="form-field">
               Materia prima
