@@ -23,7 +23,7 @@ export default function MaterialsView({ materials }: MaterialsViewProps) {
               {materials.map((material) => (
                 <tr key={material.id}>
                   <td>{material.materia_prima}</td>
-                  <td>{Number(material.cantidad).toLocaleString("es-CO")}</td>
+                  <td>{material.cantidad}</td>
                 </tr>
               ))}
             </tbody>

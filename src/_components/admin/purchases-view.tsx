@@ -26,9 +26,10 @@ export default function PurchasesView({
     setSaving(true);
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const materialName = String(formData.get("materia_prima") ?? "").trim();
+    const materialName = String(formData.get("materia_prima") ?? "").trim().toLowerCase();
     const quantity = Number(formData.get("cantidad"));
     const total = Number(formData.get("total"));
+    const distribuidor = String(formData.get("distribuidor")).trim().toLowerCase()
     if (!materialName || !Number.isFinite(quantity) || quantity <= 0 ||
       !Number.isInteger(total) || total < 0) {
       showFeedback("Revisa la materia prima, la cantidad y el total.", "error");
@@ -82,6 +83,7 @@ export default function PurchasesView({
       materia_prima_id: materialId,
       cantidad_comprada: quantity,
       total,
+      distribuidor
     });
 
     if (purchaseError) {
@@ -101,18 +103,29 @@ export default function PurchasesView({
       <section className="card form-card">
         <div className="section-heading"><h2>Registrar compra</h2></div>
         <form className="form-body" onSubmit={handlePurchaseSubmit}>
-          <label className="form-field">
-            Materia prima
-            <input list="materias-primas" name="materia_prima" required />
-            <datalist id="materias-primas">
-              {materials.map((material) => (
-                <option key={material.id} value={material.materia_prima} />
-              ))}
-            </datalist>
-          </label>
           <div className="form-row">
             <label className="form-field">
-              Cantidad comprada
+              Materia prima
+              <input list="materias-primas" name="materia_prima" required />
+              <datalist id="materias-primas">
+                {materials.map((material) => (
+                  <option key={material.id} value={material.materia_prima} />
+                ))}
+              </datalist>
+            </label>
+            <label className="form-field">
+              Distribuidor
+              <input list="distribuidores" name="distribuidor" />
+              <datalist id="distribuidores">
+                {[...new Set(purchases.map(purchase => purchase.distribuidor))].map((distribuidor) => (
+                  <option key={distribuidor} value={distribuidor} />
+                ))}
+              </datalist>
+            </label>
+          </div>
+          <div className="form-row">
+            <label className="form-field">
+              Cantidad comprada (gr)
               <input min="0.01" name="cantidad" required step="any" type="number" />
             </label>
             <label className="form-field">
@@ -136,14 +149,15 @@ export default function PurchasesView({
         ) : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Fecha</th><th>Materia prima</th><th>Cantidad</th><th>Total</th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Materia prima</th><th>Cantidad</th><th>Total</th><th>Distribuidor</th></tr></thead>
               <tbody>
                 {purchases.map((purchase) => (
                   <tr key={purchase.id}>
                     <td>{formatDate(purchase.fecha)}</td>
                     <td>{materials.find((material) => material.id === purchase.materia_prima_id)?.materia_prima ?? `#${purchase.materia_prima_id}`}</td>
-                    <td>{Number(purchase.cantidad_comprada).toLocaleString("es-CO")}</td>
+                    <td>{purchase.cantidad_comprada}</td>
                     <td>{currency.format(purchase.total)}</td>
+                    <td>{ purchase.distribuidor }</td>
                   </tr>
                 ))}
               </tbody>
