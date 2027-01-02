@@ -39,6 +39,7 @@ export type Purchase = {
   cantidad_comprada: number;
   fecha: string;
   total: number;
+  distribuidor: string;
 };
 
 export type OrderLine = {

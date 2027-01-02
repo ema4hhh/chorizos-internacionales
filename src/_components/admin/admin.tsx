@@ -43,7 +43,7 @@ export default function Admin({ supabase }: AdminProps) {
           .limit(50),
         supabase
           .from("compras")
-          .select("id,materia_prima_id,cantidad_comprada,fecha,total")
+          .select("id,materia_prima_id,cantidad_comprada,fecha,total,distribuidor")
           .order("fecha", { ascending: false })
           .limit(50),
       ]);
