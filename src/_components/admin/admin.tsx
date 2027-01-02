@@ -34,18 +34,22 @@ export default function Admin({ supabase }: AdminProps) {
           .from("productos")
           .select("id,nombre_producto,stock,precio")
           .order("nombre_producto"),
-        supabase.from("materiales").select("id,materia_prima,cantidad").order("materia_prima"),
-        supabase.from("clientes").select("id,nombre,telefono,direccion").order("nombre"),
+        supabase
+          .from("materiales")
+          .select("id,materia_prima,cantidad")
+          .order("materia_prima"),
+        supabase
+          .from("clientes")
+          .select("id,nombre,telefono,direccion")
+          .order("nombre"),
         supabase
           .from("pedidos")
           .select("id,cliente_id,valor,fecha,entregado,pago,deuda")
-          .order("fecha", { ascending: false })
-          .limit(50),
+          .order("fecha"),
         supabase
           .from("compras")
           .select("id,materia_prima_id,cantidad_comprada,fecha,total,distribuidor")
-          .order("fecha", { ascending: false })
-          .limit(50),
+          .order("fecha"),
       ]);
 
     const failed = [
