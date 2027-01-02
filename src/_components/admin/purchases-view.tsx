@@ -26,29 +26,73 @@ export default function PurchasesView({
     setSaving(true);
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const materialId = Number(formData.get("materia_prima_id"));
+    const materialName = String(formData.get("materia_prima") ?? "").trim();
     const quantity = Number(formData.get("cantidad"));
     const total = Number(formData.get("total"));
-    if (!materialId || !Number.isFinite(quantity) || quantity <= 0 ||
+    if (!materialName || !Number.isFinite(quantity) || quantity <= 0 ||
       !Number.isInteger(total) || total < 0) {
       showFeedback("Revisa la materia prima, la cantidad y el total.", "error");
       setSaving(false);
       return;
     }
 
-    const { error } = await supabase.rpc("registrar_compra", {
-      p_materia_prima_id: materialId,
-      p_cantidad: quantity,
-      p_total: total,
+    const { data: existingMaterial, error: lookupError } = await supabase
+      .from("materiales")
+      .select("id,cantidad")
+      .eq("materia_prima", materialName)
+      .maybeSingle();
+
+    if (lookupError) {
+      showFeedback(lookupError.message, "error");
+      setSaving(false);
+      return;
+    }
+
+    let materialId: number;
+
+    if (existingMaterial) {
+      materialId = existingMaterial.id;
+      const { error: updateError } = await supabase
+        .from("materiales")
+        .update({ cantidad: Number(existingMaterial.cantidad) + quantity })
+        .eq("id", materialId);
+
+      if (updateError) {
+        showFeedback(updateError.message, "error");
+        setSaving(false);
+        return;
+      }
+    } else {
+      const { data: newMaterial, error: materialError } = await supabase
+        .from("materiales")
+        .insert({ materia_prima: materialName, cantidad: quantity })
+        .select("id")
+        .single();
+
+      if (materialError) {
+        showFeedback(materialError.message, "error");
+        setSaving(false);
+        return;
+      }
+
+      materialId = newMaterial.id;
+    }
+
+    const { error: purchaseError } = await supabase.from("compras").insert({
+      materia_prima_id: materialId,
+      cantidad_comprada: quantity,
+      total,
     });
 
-    if (error) {
-      showFeedback(error.message, "error");
-    } else {
-      form.reset();
-      showFeedback("Compra registrada y stock de materia prima actualizado.", "success");
-      await refreshAdminData();
+    if (purchaseError) {
+      showFeedback(purchaseError.message, "error");
+      setSaving(false);
+      return;
     }
+
+    form.reset();
+    showFeedback("Compra registrada y stock de materia prima actualizado.", "success");
+    await refreshAdminData();
     setSaving(false);
   }
 
@@ -59,12 +103,12 @@ export default function PurchasesView({
         <form className="form-body" onSubmit={handlePurchaseSubmit}>
           <label className="form-field">
             Materia prima
-            <select defaultValue="" name="materia_prima_id" required>
-              <option disabled value="">Selecciona una materia prima</option>
+            <input list="materias-primas" name="materia_prima" required />
+            <datalist id="materias-primas">
               {materials.map((material) => (
-                <option key={material.id} value={material.id}>{material.materia_prima}</option>
+                <option key={material.id} value={material.materia_prima} />
               ))}
-            </select>
+            </datalist>
           </label>
           <div className="form-row">
             <label className="form-field">
@@ -76,12 +120,9 @@ export default function PurchasesView({
               <input min="0" name="total" required step="1" type="number" />
             </label>
           </div>
-          {materials.length === 0 && (
-            <small className="muted">Primero deben existir materias primas en la base de datos.</small>
-          )}
           <button
             className="button button-primary"
-            disabled={saving || materials.length === 0}
+            disabled={saving}
             type="submit"
           >
             {saving ? "Guardando..." : "Guardar compra"}
